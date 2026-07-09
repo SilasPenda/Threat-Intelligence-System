@@ -1,7 +1,14 @@
+.DS_Store
+NB.ipynb
+Take-Home Task_ Threat Intelligence System.pdf
+report/
+	
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
 *$py.class
+
 
 # C extensions
 *.so
