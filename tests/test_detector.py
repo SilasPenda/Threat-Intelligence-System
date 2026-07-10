@@ -1,9 +1,38 @@
 import pytest
-from src.detector import ThreatDetector
+from src.detector_hybrid import ThreatDetector
 
 
-def test_impersonator_detection():
-    detector = ThreatDetector()
+@pytest.fixture
+def detector():
+    config = {
+        "THREAT_KEYWORDS": {
+            "Direct Physical Threat": [
+                "hunt down",
+                "kill",
+                "attack"
+            ],
+            "Doxxing": [
+                "home address",
+                "private information",
+                "leaked"
+            ],
+            "Financial Scams & Fraud": [
+                "crypto",
+                "giveaway"
+            ]
+        },
+        "THREAT_WEIGHTS": {
+            "Direct Physical Threat": 0.7,
+            "Doxxing": 0.6,
+            "Financial Scams & Fraud": 0.5
+        },
+        "RULES_THRESHOLD": 0.3
+    }
+
+    return ThreatDetector(config)
+
+
+def test_impersonator_detection(detector):
 
     item = {
         "post_id": "101",
@@ -18,12 +47,11 @@ def test_impersonator_detection():
     result = detector.analyze_item(item)
 
     assert result["is_impersonator"] is True
-    assert result["category"] == "Impersonation"
+    assert "Impersonation" in result["categories"]
     assert result["risk_score"] >= 0.5
 
 
-def test_direct_threat_detection():
-    detector = ThreatDetector()
+def test_direct_threat_detection(detector):
 
     item = {
         "post_id": "102",
@@ -37,13 +65,12 @@ def test_direct_threat_detection():
 
     result = detector.analyze_item(item)
 
-    assert result["category"] == "Direct Threat"
+    assert "Direct Physical Threat" in result["categories"]
     assert result["risk_score"] >= 0.7
-    assert "Direct Threat" in result["reasoning"]
+    assert "Direct Physical Threat" in result["reasoning"]
 
 
-def test_doxxing_detection():
-    detector = ThreatDetector()
+def test_doxxing_detection(detector):
 
     item = {
         "post_id": "103",
@@ -57,12 +84,11 @@ def test_doxxing_detection():
 
     result = detector.analyze_item(item)
 
-    assert result["category"] == "Doxxing"
+    assert "Doxxing" in result["categories"]
     assert result["risk_score"] >= 0.6
 
 
-def test_harmless_post():
-    detector = ThreatDetector()
+def test_harmless_post(detector):
 
     item = {
         "post_id": "104",
@@ -76,6 +102,6 @@ def test_harmless_post():
 
     result = detector.analyze_item(item)
 
-    assert result["category"] == "Harmless"
     assert result["risk_score"] == 0.0
     assert result["is_impersonator"] is False
+    assert result["categories"] == []
