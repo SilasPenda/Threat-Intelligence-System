@@ -83,8 +83,8 @@ NB: Result of report can be found in "reports/"
 - **Strict Pydantic JSON Schema Enforcements:** By passing a strict Pydantic model (ThreatAnalysis) directly through Ollama's structured format engine, the system eliminates traditional LLM string parsing issues and guarantees stable data extraction formats.
 
 ## Tradeoffs
-- **Local Hardware Dependency vs. Determinism: Processing content using a live local LLM instead of mocking data inside tests ensures realistic validation, but it makes the execution time of the test suite dependent on active local hardware resources.
-- **Edge-Case Semantic Sensitivity: Small local models can sometimes over-interpret generic historical strings as active threats (such as flagging a past conference appearance as an active tracking/surveillance vector). This is mitigated by explicit constraint instructions embedded in the prompt.
+- **Local Hardware Dependency & Performance:** Processing content using a local LLM rather than paid API makes execution time dependent on local hardware resources and accuracy lower.
+- **Edge-Case Semantic Sensitivity:** Small local models can sometimes over-interpret generic historical strings as active threats (such as flagging a past conference appearance as an active tracking/surveillance vector). This is mitigated by explicit constraint instructions embedded in the prompt.
 
 ## Future Improvements:
 - **Implement Asynchronous Model Processing:** Refactor the ingestion and extraction components to leverage asyncio batch worker pools, unlocking high-throughput parallel processing across multi-GPU setups.
