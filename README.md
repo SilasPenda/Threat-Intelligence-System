@@ -67,7 +67,7 @@ An AI-ready data pipeline and network analytics engine designed to ingest social
    ```bash
       python main.py
 
-NB: Result of report can be found in "reports/". This includes an analysis report, csv containing analysis results data, and knowledge graphg .ttl file.
+NB: Result of report can be found in "reports/". This includes an analysis report, csv containing analysis results data, and knowledge graph .ttl file.
 
 
 
