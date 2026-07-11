@@ -69,3 +69,27 @@ An AI-ready data pipeline and network analytics engine designed to ingest social
       python main.py
 
 NB: Result of report can be found in "reports/"
+
+
+
+Architectural Review & Brief Write-Up
+1. Approach
+    - The engine relies on a dual-stage Hybrid Threat Detection Model Framework combined with a Graph-RAG pattern to optimize both accuracy and processing speed.
+    - Rather than sending all social chatter directly to a costly or slow LLM context window, records are pushed through an initial programmatic rules screening.
+    - If explicit structural metadata flags an asset (such as an unverified handle mimicking an executive's profile), the script instantly assigns appropriate rule risks and bypasses the AI layer entirely.
+    - If no strict identity conflict matches, the post passes into the local LLM running Pydantic schema-validated JSON extractions.
+    - The combined results are populated into an RDF Triplestore (rdflib). This acts as the centralized structured matrix for generating final analytics reports via targeted SPARQL extractions.
+
+2. Design Decisions
+    - **Semantic Graph Modeling (W3C RDF Standards):** Opting for an explicit triplestore format over typical relational tables (SQL) or standard nested JSON arrays allows the pipeline to cleanly scale its relationships. Entities can be mapped across separate data rows effortlessly using semantic connections. The resulting Turtle (.ttl) files can be imported into production-grade graph visualizers like GraphDB without restructuring.
+    - **Strict Pydantic JSON Schema Enforcements:** By passing a strict Pydantic model (ThreatAnalysis) directly through Ollama's structured format engine, the system eliminates traditional LLM string parsing issues and guarantees stable data extraction formats.
+    - **Idempotent Storage Indexing:** Instead of using a simple list counter which causes folder collisions if data records are deleted, the output runner actively parses out folder numeric suffixes to establish a collision-free run directory hierarchy.
+
+3. Tradeoffs
+    - **Local Latency vs. Dynamic Variance:** Processing content using a live local LLM instead of mock data inside tests ensures realistic data evaluation, but it makes the testing phase dependent on active local hardware performance.
+    - **Edge-Case Semantic Sensitivity:** Small local models can sometimes over-interpret generic strings as active threats (such as flagging a past conference appearance as "Stalking & Surveillance"). To counteract this variance, the verification assertions evaluate broader numerical risk ranges ($\leq 0.30$) rather than fragile, exact string matches.
+
+4. Given More Time, I Would:
+- **Implement Asynchronous Model Processing:** Refactor the ingestion and extraction components to leverage asyncio batch worker pools, unlocking high-throughput parallel processing across multi-GPU setups.
+- **Introduce SHAP/LIME Model Explainability:** Layer deterministic feature importance scores alongside the raw text reasoning, giving security analysts transparency into exactly why a specific post breached threat limits.
+- **Deepen Ontological Entity Resolution:** Integrate continuous identity matching logic to merge disparate network profiles (e.g., matching a bad actor across both Twitter and LinkedIn handles) directly within the graph serialization step.
