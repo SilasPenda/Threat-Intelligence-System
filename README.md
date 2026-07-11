@@ -31,7 +31,6 @@ An AI-ready data pipeline and network analytics engine designed to ingest social
 
 - Python 3.10+
 - Ollama installation and setup https://www.datacamp.com/tutorial/ollama-python
-- Pull llm model from ollama e.g "ollama pull llama2"
 
 ### Installation
 

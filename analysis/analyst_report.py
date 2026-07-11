@@ -8,6 +8,8 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 
+from src.utils import read_yaml
+
 load_dotenv()
 
 def generate_analyst_report(graph: Graph, output_path: str):
@@ -49,7 +51,9 @@ def generate_analyst_report(graph: Graph, output_path: str):
                  tg:followerCount ?followers .
     }
     """
-    
+    config = read_yaml("config.yaml")
+    executive_name = config.get("EXECUTIVE_NAME")
+
     high_risk_results = list(graph.query(high_risk_query))
     impersonator_results = list(graph.query(impersonator_query))
 
@@ -69,17 +73,29 @@ def generate_analyst_report(graph: Graph, output_path: str):
     model = os.getenv("LLM_MODEL")
     client = OllamaClient(host="http://localhost:11434")
 
-    prompt = f"""You are a senior Threat Intelligence Director at Umanitek Guardian. 
-Write a tight, professional 1-2 paragraph Executive Briefing regarding our target, CEO Alex Mercer.
-Identify risks like direct calls to violence or physical tracking hidden behind lookalike profiles.
+    prompt = f"""Write a tight, professional 1-2 paragraph Executive Briefing regarding our target, {executive_name}.
+    Identify risks like direct calls to violence or physical tracking hidden behind lookalike profiles.
 
-CRITICAL INDICATORS:
-{threats_summary}
-{impersonators_summary}
+    CRITICAL INDICATORS:
+    {threats_summary}
+    {impersonators_summary}
 
-Do not include markdown headers or greetings."""
-    
-    response = client.chat(model=model, messages=[{"role": "user", "content": prompt}])
+    Do not include markdown headers or greetings and do not call yourself a Senior Threst Intelligence Director"""
+
+    response = client.chat(
+                    model=model,
+                    messages=[
+                        {
+                            "role": "system",
+                            "content": "You are a senior Threat Intelligence Director."
+                        },
+                        {
+                            "role": "user",
+                            "content": prompt
+                        }
+                    ]
+                )
+        
     llm_output = response["message"]["content"]
 
     # --- 4. Process Data & Build Critical Escalations ---
@@ -98,8 +114,6 @@ Do not include markdown headers or greetings."""
         # Intercept violence terms or explicit graph node flags
         if "DirectThreat" in cat_str or any(w in text_lower for w in ["shot", "die", "kill", "violence"]):
             safety_violations.append(f"• @{uname} ({plat.upper()}) - Direct Physical Violence Hazard")
-        if "Doxxing" in cat_str or any(w in text_lower for w in ["leaked", "address", "dox"]):
-            safety_violations.append(f"• @{uname} ({plat.upper()}) - PII Leak / Privacy Hazard")
             
         key = (uname, plat)
         if key not in unique_threats:
@@ -132,8 +146,8 @@ Do not include markdown headers or greetings."""
     table_text = ParagraphStyle('TableText', parent=styles['Normal'], fontSize=9, leading=12)
     table_header = ParagraphStyle('TableHeader', parent=styles['Normal'], fontSize=9, fontName='Helvetica-Bold', textColor=colors.HexColor('#4a5568'))
 
-    story.append(Paragraph("Umanitek Guardian - Threat Intelligence Analyst Report", title_style))
-    story.append(Paragraph("Target Profile: CEO Alex Mercer | Automated Graph-RAG Pipeline Output", subtitle_style))
+    story.append(Paragraph("Umanitek Guardian - Threat Intelligence Analysis Report", title_style))
+    story.append(Paragraph(f"Target Profile: {executive_name}", subtitle_style))
 
     # Alert Box Escalation Component
     if safety_violations:
@@ -162,17 +176,12 @@ Do not include markdown headers or greetings."""
     # --- Appendix A - Multi-Page Stable Matrix ---
     story.append(Paragraph("Appendix A: High-Risk Threat Metrics Matrix", h2_style))
     
-    # Adjusted column widths to sum up to exactly 520 points (matching your page frame)
-    # Column width mapping: Username(75), Plat(45), Risk(25), Categories(80), Content(145), Reason(150)
     matrix_data = [[
         Paragraph("Username", table_header), Paragraph("Platform", table_header),
         Paragraph("Risk", table_header), Paragraph("Categories", table_header),
         Paragraph("Post Content", table_header), Paragraph("System Reason", table_header)
     ]]
 
-    # Instead of pulling from grouped unique_threats dictionary which forces massive rows,
-    # loop through the raw SPARQL results directly. This ensures each post gets its own row,
-    # allowing ReportLab to cleanly split the table across pages.
     for row in high_risk_results:
         uname = str(row.username)
         plat = str(row.platform)

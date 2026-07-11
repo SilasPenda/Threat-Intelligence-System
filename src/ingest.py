@@ -17,8 +17,8 @@ def load_social_data(file_path: str) -> List[Dict[str, Any]]:
         df['is_verified'] = df['is_verified'].fillna(False).astype(bool)
         df['text'] = df['text'].fillna("")
 
-        df = df.sample(n=min(len(df), 100))  # Limit to 100 records for testing
-        
+        df = df.sample(n=min(len(df), 100), random_state=42)  # Limit to 100 records for testing
+
         return df.to_dict(orient='records')
     
     except Exception as e:

@@ -108,7 +108,7 @@ def run_semantic_graph_sanity_tests(graph: Graph):
 if __name__ == "__main__":
     config = read_yaml("config.yaml")
     data_path = config.get("DATA_PATH", "data/social_data.csv")
-    raw_data = load_social_data(data_path)[:10] # Subset profiling
+    raw_data = load_social_data(data_path)[:10] 
 
     detector = ThreatDetector(config)
     builder = ThreatGraphBuilder()
@@ -116,5 +116,5 @@ if __name__ == "__main__":
     if raw_data:
         # Run execution diagnostics
         graph = run_performance_benchmarking(raw_data, detector, builder)
-        evaluate_retrieval_precision(graph, ground_truth_threat_count=8) # Set based on data baselines
+        evaluate_retrieval_precision(graph, ground_truth_threat_count=8) 
         run_semantic_graph_sanity_tests(graph)

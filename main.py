@@ -46,10 +46,10 @@ def main():
         enriched = detector.analyze_item(post)
         enriched_records.append(enriched)
 
-    # SAVE FOR VISUALIZATION
+    # Step3: Save results to csv
     detector.save_to_csv(enriched_records, csv_output)
         
-    # Step 3: Populate Knowledge Graph
+    # Step 4: Populate Knowledge Graph
     logging.info("Building RDF Knowledge Graph...")
     builder = ThreatGraphBuilder()
     graph = builder.build_graph(enriched_records)
@@ -57,7 +57,7 @@ def main():
     logging.info(f"Knowledge graph serialized to format: {graph_output}")
     
     
-    # Step 4: Run SPARQL Queries & Document Reports
+    # Step 5: Run SPARQL Queries & Document Reports
     logging.info("Analyzing structure and outputting Analyst dashboard metrics...")
     generate_analyst_report(graph, report_output)
     logging.info("Pipeline Processing Complete")

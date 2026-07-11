@@ -7,7 +7,6 @@ from detect.detector_hybrid import ThreatDetector
 
 @pytest.fixture
 def detector():
-    # This initializes a real client pointing to http://localhost:11434
     config = read_yaml("config.yaml")
     return ThreatDetector(config)
 
