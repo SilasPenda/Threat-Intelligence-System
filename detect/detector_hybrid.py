@@ -22,7 +22,7 @@ class ThreatDetector:
         self.threat_weights = config.get("THREAT_WEIGHTS")
         self.rule_threshold = config.get("RULES_THRESHOLD", 0.3)
 
-        self.executeive_name = config.get("EXECUTIVE_NAME", "Alex Mercer")
+        self.executive_name = config.get("EXECUTIVE_NAME", "Alex Mercer")
         self.executive_usernames = config.get("EXECUTIVE_USERNAMES", ["alexmercer"])
 
 
@@ -33,7 +33,6 @@ class ThreatDetector:
         impersonator = False
 
         username = str(item.get("username", "")).lower()
-        author_id = str(item.get("author_id", ""))
         verified = item.get("is_verified", False)
         text = str(item.get("text", "")).lower()
 
@@ -163,7 +162,7 @@ class ThreatDetector:
             )
 
         else:
-            llm_result = self.run_llm_analysis(item, rule_result, self.executeive_name)
+            llm_result = self.run_llm_analysis(item, rule_result, self.executive_name)
 
             final_score = min(
                 1.0, llm_result.risk_score

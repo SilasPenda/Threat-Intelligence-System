@@ -16,10 +16,10 @@ An AI-ready data pipeline and network analytics engine designed to ingest social
 
 ---
 
-## Architecture
+## Code Structure
 
 - **Data Engineering Layer (`src/ingest.py`, `src/utils.py`)**: Responsible for data cleaning, structural validation, and formatting pipelines.
-- **Detection Core Engine (`detect/detector.py`, `src/detector_hybrid.py`)**: Runs behavioral rule systems alongside hybrid inference models to compute anomaly indicators.
+- **Detection Core Engine (`detect/detector.py`, `detect/detector_hybrid.py`)**: Runs behavioral rule systems alongside hybrid inference models to compute anomaly indicators.
 - **Relational Graph Processor (`graph/graph_builder.py`)**: Computes edge lists, metrics, and mappings to translate row data into structural graphs.
 - **Operations & Orchestration (`main.py`, `config.yaml`, `.env`)**: Provides a unified execution runtime managed entirely by a centralized configuration matrix.
 
@@ -64,7 +64,7 @@ An AI-ready data pipeline and network analytics engine designed to ingest social
    ```bash
       pytest tests/
 
-7. Launch detection and repor:
+7. Launch detection and report generation:
    ```bash
       python main.py
 
@@ -74,22 +74,21 @@ NB: Result of report can be found in "reports/"
 
 # Architectural Review & Brief Write-Up
 ## Approach
-- The engine relies on a dual-stage Hybrid Threat Detection Model Framework combined with a Graph-RAG pattern to optimize both accuracy and processing speed.
-- Rather than sending all social chatter directly to a costly or slow LLM context window, records are pushed through an initial programmatic rules screening.
-- If explicit structural metadata flags an asset (such as an unverified handle mimicking an executive's profile), the script instantly assigns appropriate rule risks and bypasses the AI layer entirely.
-- If no strict identity conflict matches, the post passes into the local LLM running Pydantic schema-validated JSON extractions.
-- The combined results are populated into an RDF Triplestore (rdflib). This acts as the centralized structured matrix for generating final analytics reports via targeted SPARQL extractions.
+- **Dual-Stage Hybrid Architecture:** The engine relies on a dual-stage Hybrid Threat Detection Model to optimize accuracy, cost, and processing speed.
+- **Programmatic Pre-Screening:** Rather than sending all social chatter directly to a slow, resource-heavy LLM context window, records pass through an initial deterministic programmatic rules screening layer. If explicit structural metadata flags an asset (such as an unverified handle mimicking a protected executive profile), the engine instantly assigns the configured rule risk weight and flags it, entirely bypassing the AI layer.
+- **Structured LLM Validation:** If no strict structural identity rules trigger, the text payload passes into a local Ollama instance utilizing strict Pydantic schema-validated JSON extractions.
 
 ## Design Decisions
 - **Semantic Graph Modeling (W3C RDF Standards):** Opting for an explicit triplestore format over typical relational tables (SQL) or standard nested JSON arrays allows the pipeline to cleanly scale its relationships. Entities can be mapped across separate data rows effortlessly using semantic connections. The resulting Turtle (.ttl) files can be imported into production-grade graph visualizers like GraphDB without restructuring.
 - **Strict Pydantic JSON Schema Enforcements:** By passing a strict Pydantic model (ThreatAnalysis) directly through Ollama's structured format engine, the system eliminates traditional LLM string parsing issues and guarantees stable data extraction formats.
-- **Idempotent Storage Indexing:** Instead of using a simple list counter which causes folder collisions if data records are deleted, the output runner actively parses out folder numeric suffixes to establish a collision-free run directory hierarchy.
 
 ## Tradeoffs
-- **Local Latency vs. Dynamic Variance:** Processing content using a live local LLM instead of mock data inside tests ensures realistic data evaluation, but it makes the testing phase dependent on active local hardware performance.
-- **Edge-Case Semantic Sensitivity:** Small local models can sometimes over-interpret generic strings as active threats (such as flagging a past conference appearance as "Stalking & Surveillance"). To counteract this variance, the verification assertions evaluate broader numerical risk ranges ($\leq 0.30$) rather than fragile, exact string matches.
+- **Local Hardware Dependency vs. Determinism: Processing content using a live local LLM instead of mocking data inside tests ensures realistic validation, but it makes the execution time of the test suite dependent on active local hardware resources.
+- **Edge-Case Semantic Sensitivity: Small local models can sometimes over-interpret generic historical strings as active threats (such as flagging a past conference appearance as an active tracking/surveillance vector). This is mitigated by explicit constraint instructions embedded in the prompt.
 
 ## Future Improvements:
 - **Implement Asynchronous Model Processing:** Refactor the ingestion and extraction components to leverage asyncio batch worker pools, unlocking high-throughput parallel processing across multi-GPU setups.
+- **Cache Processed Data:** Due to the computational cost of processing all data everytime new data is added, i will setup a database storage for all processed data and just update with new data.
+- **APi Integration:** Implement a REST API using FastAPI to enable integration into production.
 - **Introduce SHAP/LIME Model Explainability:** Layer deterministic feature importance scores alongside the raw text reasoning, giving security analysts transparency into exactly why a specific post breached threat limits.
-- **Deepen Ontological Entity Resolution:** Integrate continuous identity matching logic to merge disparate network profiles (e.g., matching a bad actor across both Twitter and LinkedIn handles) directly within the graph serialization step.
+- **Deepen Ontological Entity Resolution:** Integrate continuous identity matching logic to merge disparate network profiles (e.g., matching a user across both Twitter and LinkedIn handles) directly within the graph serialization step.
