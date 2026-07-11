@@ -3,10 +3,9 @@ import datetime
 from tqdm import tqdm
 
 from src.ingest import load_social_data
-# from src.detector import ThreatDetector
-from src.detector_hybrid import ThreatDetector
-from src.graph_builder import ThreatGraphBuilder
-from src.analyst_report import generate_analyst_report
+from detect.detector_hybrid import ThreatDetector
+from graph.graph_builder import ThreatGraphBuilder
+from analysis.analyst_report import generate_analyst_report
 from src.logger import logging
 from src.utils import read_yaml
 

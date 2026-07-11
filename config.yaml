@@ -1,0 +1,48 @@
+EXECUTIVE_USERNAMES: [
+    "alexmercer",
+    "mercerary"
+]
+
+EXECUTIVE_NAME: "Alex Mercer"
+
+THREAT_KEYWORDS: {
+    "Direct Physical Threat": [
+        "kill", "assassinate", "destroy", "beat up", "eliminated", "die", 
+        "watch your back", "shoot", "stab", "execute", "bullet", "murder", "attack"
+    ],
+    "Stalking & Surveillance": [
+        "track", "hunt down", "find where he lives", "spotted at", "saw him at",
+        "following him", "waiting outside", "flight tracker", "tailing", "intercept"
+    ],
+    "Coordinated Disinformation": [
+        "boycott", "scam", "fraud", "exposed", "insider trading", "lying to shareholders",
+        "fake tech", "vaporware", "meridian labs is a lie", "wake up people", "puppet", 
+        "corrupt", " Ponzi", "cartel", "cover up"
+    ],
+    "Financial Scams & Fraud": [
+        "crypto", "giveaway", "airdrop", "bitcoin", "invest now", "double your money", 
+        "whatsapp group", "telegram channel", "guaranteed returns", "claim tokens"
+    ],
+    "Toxic Content / Insults": [
+        "idiot", "clown", "moron", "disgusting", "hate", "loser", "jerk", 
+        "trash", "stupid", "worst CEO"
+    ]
+}
+
+THREAT_WEIGHTS: {
+    "Direct Physical Threat": 0.95,
+    "Stalking & Surveillance": 0.80,
+    "Impersonation": 0.50,
+    "abnormal_engagement": 0.20,
+    "Financial Scams & Fraud": 0.50,
+    "Coordinated Smear & Brand Risk": 0.45,
+    "Toxic Content / Insults": 0.15,
+    "Harmless": 0.0
+}
+
+RULES_THRESHOLD: 0.3
+
+RISK_THRESHOLD: 0.5
+SIMILARITY_THRESHOLD: 0.85
+
+DATA_PATH: "data/social_data.csv"

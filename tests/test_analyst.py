@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 from rdflib import Graph, Namespace, Literal, RDF
 from rdflib.namespace import FOAF, XSD
 
-from src.analyst_report import generate_analyst_report
+from analysis.analyst_report import generate_analyst_report
 
 
 def create_test_graph():
@@ -122,7 +122,7 @@ def mock_llm_response():
     }
 
 
-@patch("src.analyst_report.OllamaClient")
+@patch("analysis.analyst_report.OllamaClient")
 def test_generate_report_creates_pdf(mock_ollama, tmp_path):
 
     mock_client = MagicMock()
@@ -143,7 +143,7 @@ def test_generate_report_creates_pdf(mock_ollama, tmp_path):
     assert output_file.stat().st_size > 0
 
 
-@patch("src.analyst_report.OllamaClient")
+@patch("analysis.analyst_report.OllamaClient")
 def test_report_keeps_existing_pdf_extension(mock_ollama, tmp_path):
 
     mock_client = MagicMock()
@@ -163,7 +163,7 @@ def test_report_keeps_existing_pdf_extension(mock_ollama, tmp_path):
     assert os.path.exists(output_file)
 
 
-@patch("src.analyst_report.OllamaClient")
+@patch("analysis.analyst_report.OllamaClient")
 def test_llm_called_with_graph_context(mock_ollama):
 
     mock_client = MagicMock()
@@ -175,7 +175,7 @@ def test_llm_called_with_graph_context(mock_ollama):
 
     generate_analyst_report(
         graph,
-        "test_report.pdf"
+        "tests/test_report.pdf"
     )
 
     mock_client.chat.assert_called_once()

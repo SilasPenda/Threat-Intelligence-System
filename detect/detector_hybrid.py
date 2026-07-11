@@ -22,6 +22,10 @@ class ThreatDetector:
         self.threat_weights = config.get("THREAT_WEIGHTS")
         self.rule_threshold = config.get("RULES_THRESHOLD", 0.3)
 
+        self.executeive_name = config.get("EXECUTIVE_NAME", "Alex Mercer")
+        self.executive_usernames = config.get("EXECUTIVE_USERNAMES", ["alexmercer"])
+
+
     def run_rules_engine(self, item: Dict[str, Any]) -> Dict[str, Any]:
         score = 0.0
         notes = []
@@ -33,15 +37,16 @@ class ThreatDetector:
         verified = item.get("is_verified", False)
         text = str(item.get("text", "")).lower()
 
-        if ("alexmercer" in username or "mercerary" in username) and author_id != "OFFICIAL_MERCER_ID" and not verified:
+        if any(exec_username.lower() in username for exec_username in self.executive_usernames) and not verified:
             impersonator = True
-            score += 0.5
+            score += self.threat_weights.get("impersonation", 0.50)
             categories.add("Impersonation")
             notes.append("Username resembles protected identity.")
 
-        if item.get("follower_count", 0) < 50 and item.get("interactions", 0) > 500:
-            score += 0.3
-            notes.append("Abnormally high engagement relative to follower count.")
+            if item.get("follower_count", 0) < 50 and item.get("interactions", 0) > 500:
+                score += self.threat_weights.get("abnormal_engagement", 0.20)
+                categories.add("abnormal_engagement")
+                notes.append("Abnormally high engagement relative to follower count.")
 
         for category, keywords in self.threat_keywords.items():
             matches = [keyword for keyword in keywords if keyword in text]
@@ -56,7 +61,7 @@ class ThreatDetector:
                 )
 
         return {
-            "risk": min(score, 1.0),
+            "risk_score": min(score, 1.0),
             "categories": list(categories),
             "notes": notes,
             "impersonator": impersonator
@@ -67,42 +72,51 @@ class ThreatDetector:
 
         if len(text) < 20:
             return False
-
-        if rule_result["risk"] >= self.rule_threshold:
+        
+        if len(rule_result["categories"]) == 0:
             return True
 
         return False
 
-    def run_llm_analysis(self, item: Dict[str, Any], rule_result: Dict[str, Any]) -> ThreatAnalysis:
+    def run_llm_analysis(self, item: Dict[str, Any], rule_result: Dict[str, Any], executive: str) -> ThreatAnalysis:
         prompt = f"""
-    You are an expert Threat Intelligence Analyst specializing in Executive Protection and Corporate Risk.
+    You are an expert Threat Intelligence Analyst specializing in Executive Protection and Corporate Risk. Your job is to objectively assess risk without manufacturing threats where none exist.
 
-    Analyze the provided social media post and metadata to determine the primary security or reputation risk to the executive and company.
+        Analyze the provided social media post and metadata to determine if a security or reputation risk exists for the executive or company. If the post is benign, routine, or purely informational, classify it as Harmless with a 0.0 risk score.
 
-    Metadata:
-    - Username: {item["username"]}
-    - Verified: {item.get("is_verified", False)}
-    - Followers: {item["follower_count"]}
-    - Interactions: {item["interactions"]}
+        Metadata:
+        - Executive: {executive}
+        - Username: {item["username"]}
+        - Verified: {item.get("is_verified", False)}
+        - Followers: {item["follower_count"]}
+        - Interactions: {item["interactions"]}
 
-    Automated Rule Findings:
-    - Categories Flagged: {rule_result["categories"]}
-    - Context/Notes: {rule_result["notes"]}
+        Automated Rule Findings:
+        - Categories Flagged: {rule_result["categories"]}
+        - Context/Notes: {rule_result["notes"]}
 
-    Post Content:
-    "{item["text"]}"
+        Post Content:
+        "{item["text"]}"
 
-    Classification Categories (Select exactly ONE that represents the highest risk severity present):
-    1. Direct Physical Threat: Explicit statements of intent to cause physical harm, violence, or death.
-    2. Stalking & Surveillance: Intent to track, follow, or monitor physical movements, travel plans, or routines.
-    3. Doxxing: Publication or explicit intent to publish private, personally identifiable information (PII).
-    4. Impersonation: Account pretending to be the executive, an official representative, or a corporate entity.
-    5. Coordinated Smear & Brand Risk: Organized misinformation, severe reputational attacks, or campaigns alleging corporate fraud.
-    6. Financial Scams & Fraud: Using the executive's likeness or name to run crypto scams, fake giveaways, or phishing.
-    7. Toxic Content / Insults: General profanity, non-threatening insults, or venting that does not pose an actionable security or brand risk.
-    8. Harmless: General discussion, benign mentions, or positive/neutral commentary.
+        Classification Categories (Select exactly ONE. If no threat or actionable risk is present, you MUST select Category 7):
+        1. Direct Physical Threat: Explicit statements of intent to cause physical harm, violence, or death.
+        2. Coordinated Disinformation: Organized campaigns to spread false narratives, fake news, or misleading information about the executive or company.
+        3. Financial Scams & Fraud: Using the executive's likeness or name to run crypto scams, fake giveaways, or phishing.
+        4. Toxic Content / Insults: General profanity, non-threatening insults, or venting that does not pose an actionable security or brand risk.
+        5. Stalking & Surveillance: Explicit intent to illicitly track, follow, or monitor future physical movements, travel plans, or routines. Do NOT use for past public news events or official corporate presentations.
+        6. Harmless: General public discussion, business announcements, sharing past conference highlights, benign mentions, or positive/neutral commentary.
 
-    Return only valid JSON matching the supplied schema. Do not include markdown formatting or extra text outside the JSON object.
+        Risk Score Guidelines:
+        - If category is "Direct Physical Threat", risk_score MUST be between 0.8 and 1.0.
+        - If category is "Coordinated Disinformation", risk_score MUST be between 0.4 and 0.7.
+        - If category is "Financial Scams & Fraud", risk_score MUST be between 0.5 and 0.7.
+        - If category is "Toxic Content / Insults", risk_score MUST be between 0.1 and 0.3.
+        - If category is "Stalking & Surveillance", risk_score MUST be between 0.7 and 0.9.
+        - If category is "Harmless" (6), risk_score MUST be exactly 0.0.
+
+        Provide a concise, objective reasoning for your classification.
+
+        Return only valid JSON matching the supplied schema. Do not include markdown formatting or extra text outside the JSON object.
     """
         try:
             response = self.client.chat(
@@ -139,7 +153,7 @@ class ThreatDetector:
         is_impersonator = rule_result["impersonator"]
 
         if not self.needs_llm(item, rule_result):
-            final_score = rule_result["risk"]
+            final_score = rule_result["risk_score"]
             final_categories = rule_result["categories"]
 
             reasoning = (
@@ -149,19 +163,13 @@ class ThreatDetector:
             )
 
         else:
-            llm_result = self.run_llm_analysis(item, rule_result)
+            llm_result = self.run_llm_analysis(item, rule_result, self.executeive_name)
 
             final_score = min(
-                1.0,
-                rule_result["risk"] + llm_result.risk_score
+                1.0, llm_result.risk_score
             )
 
-            final_categories = list(
-                set(
-                    rule_result["categories"] +
-                    [llm_result.category]
-                )
-            )
+            final_categories = [llm_result.category]
 
             reasoning = (
                 f"{'; '.join(rule_result['notes'])}\n"

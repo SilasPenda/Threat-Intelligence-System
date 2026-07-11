@@ -1,8 +1,8 @@
 .DS_Store
 NB.ipynb
 Take-Home Task_ Threat Intelligence System.pdf
-report/
-config.yaml
+reports/
+tests/test_report.pdf
 	
 
 # Byte-compiled / optimized / DLL files
