@@ -91,3 +91,7 @@ NB: Result of report can be found in "reports/". This includes an analysis repor
 - **APi Integration:** Implement a REST API using FastAPI to enable integration into production.
 - **Introduce SHAP/LIME Model Explainability:** Layer deterministic feature importance scores alongside the raw text reasoning, giving security analysts transparency into exactly why a specific post breached threat limits.
 - **Deepen Ontological Entity Resolution:** Integrate continuous identity matching logic to merge disparate network profiles (e.g., matching a user across both Twitter and LinkedIn handles) directly within the graph serialization step.
+
+# Sample Graph Structure
+<img width="566" height="685" alt="Screenshot 2026-07-21 at 9 48 17 AM" src="https://github.com/user-attachments/assets/fa14a0f5-1327-44d7-a2f6-c210c69d2601" />
+
