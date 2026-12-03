@@ -1,4 +1,3 @@
-# umanitek assessment
 # Threat Intelligence System
 
 An AI-ready data pipeline and network analytics engine designed to uncover behavioral anomalies. This tool isolates outlier connections, tracks patterns across social graphs, and generates comprehensive reports for analyst review.
